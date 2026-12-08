@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0a101c">
+  <meta name="description" content="Explora cargas puntuales, fuerzas de Coulomb y campos eléctricos en un laboratorio interactivo en 1D y 2D.">
+  <title>Campo Lab · Simulador electrostático</title>
+  <link rel="stylesheet" href="estilos.css">
+  <script defer src="fisica.js"></script>
+  <script defer src="plano.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="./index.html" aria-label="Campo Lab, inicio"><span class="brand-mark" data-icon="brand"></span><span>Campo<span class="brand-lab"> Lab</span></span></a>
+      <div class="topbar-links"><span class="course">Mecánica y electromagnetismo</span><button class="button button-quiet help" id="open-guide"><span data-icon="help"></span>Guía rápida</button></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Simulador electrostático<span class="title-dot">.</span></h1>
+        <p>Explora las fuerzas y el campo eléctrico de cargas puntuales.</p>
+      </div>
+      <button class="button button-outline reset" id="reset"><span data-icon="reset"></span>Restablecer</button>
+    </section>
+    <section class="setup" aria-label="Configuración del experimento">
+      <div class="setup-group mode-group">
+        <span class="section-label">Dimensión</span>
+        <div class="segments" role="group" aria-label="Dimensión">
+          <button class="segment" data-mode="1" aria-pressed="false">1D</button>
+          <button class="segment" data-mode="2" aria-pressed="true">2D</button>
+        </div>
+      </div>
+      <div class="setup-group scenario-group">
+        <span class="section-label">Escenarios</span>
+        <div class="scenario-buttons" role="group" aria-label="Escenarios">
+          <button class="scenario" data-preset="dipolo" aria-pressed="true"><span data-icon="dipole"></span>Dipolo</button>
+          <button class="scenario" data-preset="caso1" aria-pressed="false"><span class="case-no">01</span>Recta</button>
+          <button class="scenario" data-preset="caso2" aria-pressed="false"><span class="case-no">02</span>Fuerzas</button>
+          <button class="scenario" data-preset="caso3" aria-pressed="false"><span class="case-no">03</span>Campo</button>
+        </div>
+      </div>
+      <span class="constant" aria-label="Constante de Coulomb: 8.99 por diez a la nueve newton metro cuadrado por coulomb cuadrado"><strong>k</strong> = 8.99 × 10<sup>9</sup> <span>N·m²/C²</span></span>
+    </section>
+    <div class="workspace">
+      <section class="panel charges-panel" aria-labelledby="charges-heading">
+        <header class="panel-head">
+          <div class="heading-with-icon"><span class="panel-icon" data-icon="layers"></span><h2 id="charges-heading">Cargas</h2><span class="count" id="charge-count"></span></div>
+        </header>
+        <div class="panel-scroll charge-content">
+          <div class="minor-heading"><span>Cargas del sistema</span><label class="unit-select"><span class="sr-only">Unidad de carga</span><select id="charge-unit" aria-label="Unidad de carga"><option value="nC">nC</option><option value="uC" selected>µC</option><option value="mC">mC</option><option value="C">C</option></select></label></div>
+          <div class="charge-list" id="charge-list" role="group" aria-label="Elige la carga para calcular la fuerza"></div>
+          <button class="button add-button" id="add-charge"><span data-icon="plus"></span>Añadir carga</button>
+          <form class="charge-editor" id="charge-editor" novalidate>
+            <div class="minor-heading edit-head"><h3 id="edit-title">Editar carga</h3><button type="button" class="icon-button danger" id="remove-charge" aria-label="Eliminar carga seleccionada" title="Eliminar carga"><span data-icon="trash"></span></button></div>
+            <label class="input-label" for="charge-q">Valor con signo</label>
+            <div class="input-wrap"><input id="charge-q" autocomplete="off" spellcheck="false" inputmode="text"><span id="edit-unit" class="input-unit">µC</span></div>
+            <div class="coordinates">
+              <div><label class="input-label" for="charge-x">Posición x</label><div class="input-wrap"><input id="charge-x" autocomplete="off" spellcheck="false" inputmode="text"><span class="input-unit">m</span></div></div>
+              <div id="charge-y-wrap"><label class="input-label" for="charge-y">Posición y</label><div class="input-wrap"><input id="charge-y" autocomplete="off" spellcheck="false" inputmode="text"><span class="input-unit">m</span></div></div>
+            </div>
+            <p class="error" id="charge-error" role="alert" hidden></p>
+            <button class="button apply-button" type="submit">Aplicar cambios</button>
+          </form>
+        </div>
+      </section>
+      <section class="panel plot-panel" aria-labelledby="plot-heading">
+        <header class="panel-head plot-head">
+          <div class="heading-with-icon"><span class="panel-icon" data-icon="grid"></span><h2 id="plot-heading">Plano de simulación</h2></div>
+          <div class="view-controls" role="group" aria-label="Zoom del plano">
+            <button class="icon-button" id="zoom-out" aria-label="Alejar" title="Alejar"><span data-icon="minus"></span></button><output id="zoom-label" aria-label="Zoom">100%</output><button class="icon-button" id="zoom-in" aria-label="Acercar" title="Acercar"><span data-icon="plus"></span></button>
+            <button class="icon-button fit" id="fit" aria-label="Encuadrar cargas y puntos" title="Encuadrar cargas y puntos"><span data-icon="fit"></span></button>
+          </div>
+        </header>
+        <div class="layer-bar" role="group" aria-label="Capas del plano">
+          <span class="section-label">Capas</span>
+          <button class="layer" data-layer="lines" aria-pressed="true"><span data-icon="wave"></span>Líneas</button>
+          <button class="layer" data-layer="vectors" aria-pressed="false"><span data-icon="vector"></span>Vectores</button>
+          <button class="layer" data-layer="intensity" aria-pressed="false"><span data-icon="intensity"></span>Intensidad</button>
+          <button class="layer" data-layer="forces" aria-pressed="true"><span data-icon="force"></span>Fuerzas</button>
+          <button class="layer" data-layer="probes" aria-pressed="true"><span data-icon="probe"></span>Puntos</button>
+        </div>
+        <figure class="plot-figure">
+          <canvas id="plot" aria-label="Plano cartesiano con cargas, fuerzas y campo. También puedes editar posiciones y consultar todos los resultados en los paneles laterales.">Plano cartesiano del sistema. Los paneles muestran los resultados numéricos.</canvas>
+          <p class="plot-message" id="plot-message" hidden>Haz clic en el plano para colocar el punto. <button id="cancel-placement" type="button">Cancelar</button></p>
+          <div class="heat-legend" id="heat-legend" hidden><span>Menor |E|</span><span class="heat-gradient"></span><span>Mayor |E|</span></div>
+        </figure>
+        <div class="plot-legend" aria-label="Leyenda">
+          <span><i class="legend-charge positive">+</i>Positiva</span><span><i class="legend-charge negative">−</i>Negativa</span><span><i class="legend-line individual"></i>Fuerzas individuales</span><span><i class="legend-line net"></i>Fuerza neta</span><span><i class="legend-point"></i>Punto de campo</span>
+        </div>
+        <p class="plot-hint"><span data-icon="drag"></span><span id="plot-hint-text">Arrastra cargas y puntos para moverlos. Las longitudes de las flechas usan una escala visual.</span></p>
+      </section>
+      <section class="panel results-panel" aria-labelledby="results-heading">
+        <header class="panel-head">
+          <div class="heading-with-icon"><span class="panel-icon" data-icon="chart"></span><h2 id="results-heading">Resultados</h2></div>
+          <button class="icon-button export" id="export" aria-label="Exportar CSV" title="Exportar CSV"><span data-icon="download"></span><span class="export-text">CSV</span></button>
+        </header>
+        <div class="result-tabs" role="tablist" aria-label="Tipo de resultado">
+          <button class="result-tab" id="forces-tab" role="tab" aria-controls="forces-pane" aria-selected="true"><span data-icon="force"></span>Fuerzas</button>
+          <button class="result-tab" id="field-tab" role="tab" aria-controls="field-pane" aria-selected="false" tabindex="-1"><span data-icon="probe"></span>Campo</button>
+        </div>
+        <div class="panel-scroll results-content">
+          <div id="forces-pane" role="tabpanel" aria-labelledby="forces-tab">
+            <div id="force-result"></div>
+          </div>
+          <div id="field-pane" role="tabpanel" aria-labelledby="field-tab" hidden>
+            <div class="field-intro"><h3>Puntos de medición</h3><p>Selecciona un punto para editarlo.</p></div>
+            <div id="field-results" class="field-results" role="group" aria-label="Puntos de medición"></div>
+            <form id="point-editor" class="point-editor" novalidate>
+              <div class="minor-heading edit-head"><h3 id="point-title">Editar punto</h3><button type="button" class="icon-button danger" id="remove-point" aria-label="Eliminar punto seleccionado" title="Eliminar punto"><span data-icon="trash"></span></button></div>
+              <div class="coordinates">
+                <div><label class="input-label" for="point-x">Posición x</label><div class="input-wrap"><input id="point-x" autocomplete="off" spellcheck="false" inputmode="text"><span class="input-unit">m</span></div></div>
+                <div id="point-y-wrap"><label class="input-label" for="point-y">Posición y</label><div class="input-wrap"><input id="point-y" autocomplete="off" spellcheck="false" inputmode="text"><span class="input-unit">m</span></div></div>
+              </div>
+              <p class="error" id="point-error" role="alert" hidden></p>
+              <div class="point-actions"><button class="button apply-button" type="submit">Aplicar</button><button class="button button-outline" id="place-point" type="button"><span data-icon="probe"></span>Ubicar</button></div>
+            </form>
+            <button class="button add-button" id="add-point"><span data-icon="plus"></span>Añadir punto</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer class="footer"><span>Campo Lab <span class="footer-divider"></span> Proyecto final · Tercer parcial</span><span>Distancias en metros <span class="footer-divider"></span> Cálculo en unidades SI</span></footer>
+  </main>
+  <dialog class="guide-dialog" id="guide" aria-labelledby="guide-title">
+    <header><div class="heading-with-icon"><span class="panel-icon" data-icon="help"></span><h2 id="guide-title">Guía rápida</h2></div><form method="dialog"><button class="icon-button" aria-label="Cerrar guía"><span data-icon="close"></span></button></form></header>
+    <div class="guide-body">
+      <ol>
+        <li><strong>Configura el sistema.</strong> Elige 1D o 2D, o carga uno de los tres casos. Añade cargas y usa el panel Cargas para editar el valor con signo y la posición en metros.</li>
+        <li><strong>Mide las fuerzas.</strong> Selecciona una carga para ver la fuerza neta y las contribuciones de las demás. En 2D, el ángulo se mide desde +x en sentido antihorario.</li>
+        <li><strong>Mide el campo.</strong> Abre la pestaña Campo y edita las coordenadas de los puntos, o selecciónalos y arrástralos en el plano. El mapa usa una escala logarítmica relativa al campo a 1 m de la carga de mayor magnitud.</li>
+        <li><strong>Exporta los resultados.</strong> El botón CSV descarga las entradas, las contribuciones, la fuerza neta y las mediciones de campo del sistema actual.</li>
+      </ol>
+      <div class="guide-formulas"><p><strong>Fuerza</strong> <span>F⃗ = qE⃗</span></p><p><strong>Campo</strong> <span>E⃗ = Σ kqᵢ r⃗ᵢ / |r⃗ᵢ|³</span></p></div>
+      <p class="guide-note">El modelo usa cargas puntuales fijas en el vacío. En la posición de una carga, el campo y el potencial del sistema son singulares.</p>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
